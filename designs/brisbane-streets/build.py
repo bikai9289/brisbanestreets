@@ -147,7 +147,7 @@ def keybind_finder(prefix):
     )
     return (
         f'<div class="tool-panel" id="{prefix}-keybind-finder" data-keybind-finder>'
-        f'<div class="tool-bar">'
+        f'<form class="tool-bar" role="search" onsubmit="return false">'
         f'<div class="chip-group" role="group" aria-label="Filter controls by mode">'
         f'<button type="button" class="chip" data-cat="all" aria-pressed="true">All (14)</button>'
         f'<button type="button" class="chip" data-cat="foot" aria-pressed="false">On foot</button>'
@@ -158,7 +158,7 @@ def keybind_finder(prefix):
         f'</div>'
         f'<label class="tool-search-wrap" for="{prefix}-keybind-search"><span class="sr-only">Search controls</span>'
         f'<input id="{prefix}-keybind-search" class="tool-search" type="search" data-keybind-search placeholder="Search key or action (e.g. bus doors, wheelie, voice)…" autocomplete="off"></label>'
-        f'</div>'
+        f'</form>'
         f'<div class="tool-meta"><span data-keybind-count aria-live="polite">Showing 14 of 14 controls</span>'
         f'<button type="button" class="tool-reset" data-keybind-reset>Reset</button></div>'
         f'<div class="keybind-results">{cards}</div>'
@@ -205,7 +205,7 @@ for route,(title,desc,content) in pages.items():
 (P/'favicon.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#d7f956"/><text x="16" y="47" font-family="Arial" font-size="43" font-weight="900" fill="#141713">B</text></svg>',encoding='utf-8')
 
 if __name__=='__main__':
-    files = ['index.html','style.css','site.js','404.html','robots.txt','sitemap.xml','_redirects','favicon.svg','favicon.ico','apple-touch-icon.png','og.png','og.svg']
+    files = ['index.html','style.css','site.js','404.html','robots.txt','sitemap.xml','_redirects','favicon.svg','favicon.ico','apple-touch-icon.png','og.png','og.svg','ca3503aed722072957ea483adb653ae4.txt']
     for name in files:
         if (P/name).exists(): shutil.copy2(P/name,ROOT/name)
     for route in ['controls','missions','map','unblocked','about','contact','privacy','assets']:

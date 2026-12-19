@@ -1,0 +1,7 @@
+name = "brisbanestreets"
+compatibility_date = "2026-12-19"
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "FUNNEL_KV"
+id = "f2d34deb437342469eabe59ff9edc988"
