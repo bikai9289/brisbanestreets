@@ -49,6 +49,17 @@ with sync_playwright() as pw:
         for route in ROUTES:
             response = page.goto(BASE+route, wait_until='networkidle')
             assert response.status == 200
+            page.evaluate('''async () => {
+              for (const img of document.images) {
+                img.loading = 'eager';
+                if (!img.complete) img.scrollIntoView({behavior: 'instant'});
+              }
+              await Promise.race([
+                Promise.all([...document.images].map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, {once: true}); i.addEventListener('error', r, {once: true}); }))),
+                new Promise(r => setTimeout(r, 2000))
+              ]);
+              window.scrollTo({top: 0, behavior: 'instant'});
+            }''')
             result = page.evaluate('''() => {
               const visible = [...document.querySelectorAll('body *')].filter(e => e.getClientRects().length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
               return {overflow: document.documentElement.scrollWidth > innerWidth,
@@ -84,6 +95,24 @@ with sync_playwright() as pw:
     assert play_link.get_attribute('href') == 'https://brisbane-streets.pages.dev/'
     assert play_link.get_attribute('target') == '_blank'
     assert 'noopener' in play_link.get_attribute('rel').split()
+    banner_link = page.locator('#play .official-banner a.banner-link')
+    assert banner_link.get_attribute('href') == 'https://brisbane-streets.pages.dev/'
+    assert banner_link.get_attribute('target') == '_blank'
+    assert 'noopener' in banner_link.get_attribute('rel').split()
+    assert page.locator('a[href*="safety.html"]').count() == 0, 'Use direct /safety URL without 308 redirect'
+    for vp in [{'width': 1440, 'height': 844}, {'width': 390, 'height': 844}]:
+        page.set_viewport_size(vp)
+        page.goto(BASE+'/', wait_until='networkidle')
+        nav_clipped = page.evaluate('() => [...document.querySelectorAll("header nav a")].some(a => a.getBoundingClientRect().right > window.innerWidth + 1)')
+        assert not nav_clipped, ('Nav link clipped', vp)
+        page.locator('.hero a.button[href="#play"]').click()
+        page.wait_for_timeout(350)
+        cta_box = page.locator('#play .play-panel a.button').bounding_box()
+        assert cta_box and 0 <= cta_box['y'] and cta_box['y'] + cta_box['height'] <= vp['height'], ('Play CTA out of viewport after click', vp, cta_box)
+    page.set_viewport_size({'width': 1440, 'height': 844})
+    page.goto(BASE+'/map/', wait_until='networkidle')
+    assert 'coming soon' not in page.content().lower(), 'Avoid automated under-construction phrase on /map/'
+    page.goto(BASE+'/', wait_until='networkidle')
     assert page.locator('iframe').count() == 0
     for section in ['missions', 'map', 'tips']:
         assert page.locator('#'+section).is_visible()
