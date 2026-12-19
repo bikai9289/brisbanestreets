@@ -112,7 +112,33 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width': 1440, 'height': 844})
     page.goto(BASE+'/map/', wait_until='networkidle')
     assert 'coming soon' not in page.content().lower(), 'Avoid automated under-construction phrase on /map/'
+    assert len(page.title()) <= 60, ('/map/ title too long', len(page.title()))
+    assert len(page.locator('meta[name="description"]').get_attribute('content')) <= 160, '/map/ desc too long'
+    page.goto(BASE+'/missions/', wait_until='networkidle')
+    assert len(page.title()) <= 60, ('/missions/ title too long', len(page.title()))
+    page.locator('input[data-mission-id="swooping-season"]').check()
+    assert page.locator('[data-missions-completed]').text_content() == '1 / 13'
+    assert page.locator('[data-missions-cash]').text_content() == '$40–$120'
+    assert 'Unlocked' in page.locator('[data-missions-helmet]').text_content()
+    page.reload(wait_until='networkidle')
+    assert page.locator('[data-missions-completed]').text_content() == '1 / 13', 'Mission progress must persist'
+    page.locator('[data-missions-reset]').click()
+    assert page.locator('[data-missions-completed]').text_content() == '0 / 13'
+    page.goto(BASE+'/unblocked/#metro-code', wait_until='networkidle')
+    assert page.locator('#metro-code').is_visible()
     page.goto(BASE+'/', wait_until='networkidle')
+    assert page.title() == 'Brisbane Streets Game — Play Link, Controls & Player Guide', 'Preserve homepage Title'
+    finder = page.locator('#home-keybind-finder')
+    finder.locator('[data-cat="driving"]').click()
+    assert 0 < finder.locator('[data-keybind-item]:visible').count() < 14
+    finder.locator('[data-keybind-reset]').click()
+    finder.locator('[data-keybind-search]').fill('wheelie')
+    assert finder.locator('[data-keybind-item]:visible').count() == 1
+    finder.locator('[data-keybind-reset]').click()
+    assert finder.locator('[data-keybind-item]:visible').count() == 14
+    events = page.evaluate('() => (window.__bsEvents || []).map(e => e.event)')
+    assert 'keybind_filter_used' in events, ('Expected keybind_filter_used event', events)
+    assert (P / 'og.png').stat().st_size < 200 * 1024, 'og.png should stay under 200 KB'
     assert page.locator('iframe').count() == 0
     for section in ['missions', 'map', 'tips']:
         assert page.locator('#'+section).is_visible()
